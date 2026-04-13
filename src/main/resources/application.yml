@@ -1,0 +1,133 @@
+server:
+  port: 8080
+  compression:
+    enabled: true
+    min-response-size: 2048
+    mime-types: application/json,text/plain,text/html
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: kafka-camel-app-layer
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/message_store}
+    username: ${SPRING_DATASOURCE_USERNAME:msguser}
+    password: ${SPRING_DATASOURCE_PASSWORD:msgpass123}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: HikariCP-app-layer
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      connection-timeout: 20000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      leak-detection-threshold: 60000
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        use_sql_comments: false
+        generate_statistics: false
+        jdbc:
+          batch_size: 25
+          order_inserts: true
+          order_updates: true
+          batch_versioned_data: true
+    show-sql: false
+    open-in-view: false
+
+camel:
+  springboot:
+    main-run-controller: true
+  component:
+    kafka:
+      brokers: ${KAFKA_BROKERS:localhost:9092}
+      configuration:
+        key-serializer: org.apache.kafka.common.serialization.StringSerializer
+        value-serializer: org.apache.kafka.common.serialization.StringSerializer
+        key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+        value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+        acks: all
+        retries: 3
+        enable-idempotence: true
+        max-in-flight-requests-per-connection: 5
+        compression-type: snappy
+        linger-ms: 100
+        batch-size: 32768
+        auto-offset-reset: earliest
+        enable-auto-commit: false
+        max-poll-records: 50
+        max-poll-interval-ms: 300000
+        session-timeout-ms: 30000
+        heartbeat-interval-ms: 10000
+
+kafka:
+  brokers: ${KAFKA_BROKERS:localhost:9092}
+  topic: messages-topic
+  dlq-topic: messages-topic-dlq
+  consumer-group: kafka-camel-group
+  consumers: ${KAFKA_CONSUMERS:3}
+  partitions: 3
+  replication-factor: 1
+  topics:
+    orders: ${KAFKA_TOPIC_ORDERS:orders-topic}
+    invoices: ${KAFKA_TOPIC_INVOICES:invoices-topic}
+
+gcp:
+  project-id: ${GCP_PROJECT_ID:local-dev-project}
+  storage:
+    bucket: ${GCP_STORAGE_BUCKET:}
+    prefix: ${GCP_STORAGE_PREFIX:messages}
+
+app:
+  runtime-mode: ${APP_RUNTIME_MODE:local}
+  local-storage:
+    directory: ${LOCAL_STORAGE_DIRECTORY:${java.io.tmpdir}/camel-file-store}
+
+# ── Dynatrace metrics export ──────────────────────────────────────────────────
+management:
+  metrics:
+    export:
+      dynatrace:
+        uri: ${DYNATRACE_URI:}
+        api-token: ${DYNATRACE_API_TOKEN:}
+        v2:
+          metric-key-prefix: kafka-camel-app-layer
+  health:
+    probes:
+      enabled: true
+  tracing:
+    sampling:
+      probability: ${MANAGEMENT_TRACING_SAMPLING_PROBABILITY:1.0}
+  otlp:
+    tracing:
+      endpoint: ${APP_OTLP_TRACING_ENDPOINT:http://otel-collector:4318/v1/traces}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,camelroutes
+  endpoint:
+    health:
+      show-details: always
+      group:
+        liveness:
+          include: "ping,camelLivenessState"
+          status:
+            http-mapping:
+              out-of-service: 503
+        readiness:
+          include: "ping,db"
+          status:
+            http-mapping:
+              out-of-service: 503
+
+logging:
+  level:
+    org.apache.camel: INFO
+    com.zaxxer.hikari: WARN
+

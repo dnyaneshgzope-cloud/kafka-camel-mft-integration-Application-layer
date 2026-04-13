@@ -1,0 +1,32 @@
+{
+  "type": "record",
+  "name": "MessageEvent",
+  "namespace": "com.servicea.avro",
+  "fields": [
+    {
+      "name": "messageId",
+      "type": "string",
+      "doc": "Unique identifier for the message"
+    },
+    {
+      "name": "content",
+      "type": "string",
+      "doc": "Message content"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "doc": "Timestamp in milliseconds"
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "MessageStatus",
+        "symbols": ["PENDING", "SENT", "RECEIVED", "PROCESSED", "FAILED"]
+      },
+      "default": "PENDING",
+      "doc": "Current status of the message"
+    }
+  ]
+}
