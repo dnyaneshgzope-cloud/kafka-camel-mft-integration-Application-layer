@@ -78,11 +78,17 @@ kafka:
     orders: ${KAFKA_TOPIC_ORDERS:orders-topic}
     invoices: ${KAFKA_TOPIC_INVOICES:invoices-topic}
 
+middleware:
+  base-url: ${MIDDLEWARE_BASE_URL:http://localhost:8081}
+
 gcp:
   project-id: ${GCP_PROJECT_ID:local-dev-project}
   storage:
     bucket: ${GCP_STORAGE_BUCKET:}
     prefix: ${GCP_STORAGE_PREFIX:messages}
+  pubsub:
+    file-finalize-topic: ${GCP_FILE_FINALIZE_TOPIC:gcs-object-finalize-topic}
+    file-finalize-subscription: ${GCP_FILE_FINALIZE_SUBSCRIPTION:gcs-object-finalize-sub}
 
 app:
   runtime-mode: ${APP_RUNTIME_MODE:local}

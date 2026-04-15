@@ -13,9 +13,9 @@
     </parent>
 
     <groupId>com.kafkacamel</groupId>
-    <artifactId>kafka-camel-app-layer</artifactId>
+    <artifactId>kafka-camel-mft-integration-Application-layer</artifactId>
     <version>1.0.0</version>
-    <name>kafka-camel-app-layer</name>
+    <name>kafka-camel-mft-integration-Application-layer</name>
     <description>Application Layer — REST API, Kafka Producer, DB access for the Kafka-Camel pipeline</description>
 
     <properties>
@@ -140,6 +140,12 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
 
         <!-- ── Lombok ─────────────────────────────────────────────────────── -->

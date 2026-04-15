@@ -1,5 +1,7 @@
 # kafka-camel-app-layer
 
+For the full two-service runbook, Docker deployment, Postman assets, and verification workflow, see ../kafka-camel-middleware-layer/PROJECT_DOCUMENTATION.md.
+
 ## Overview
 
 The **Application Layer** of the Kafka-Camel pipeline. This service exposes the HTTP REST API, handles Kafka message production, and manages the database access layer.

@@ -1,10 +1,11 @@
 package com.kafkacamel.controller;
 
 import lombok.extern.slf4j.Slf4j;
-import org.apache.camel.CamelContext;
-import org.apache.camel.Route;
-import org.apache.camel.ServiceStatus;
 import org.apache.kafka.clients.admin.*;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpMethod;
+import org.springframework.web.client.RestTemplate;
 import org.apache.kafka.clients.consumer.OffsetAndMetadata;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,10 +22,10 @@ import java.util.stream.Collectors;
 @Slf4j
 public class KafkaConsumerController {
 
-    private static final String CONSUMER_ROUTE_ID = "middleware-kafka-consumer";
-    private static final String DLQ_ROUTE_ID      = "middleware-kafka-dlq-consumer";
+    @Value("${middleware.base-url:http://localhost:8081}")
+    private String middlewareBaseUrl;
 
-    private final CamelContext camelContext;
+    private final RestTemplate restTemplate;
 
     @Value("${kafka.brokers:localhost:9092}")
     private String brokers;
@@ -38,23 +39,20 @@ public class KafkaConsumerController {
     @Value("${kafka.consumer-group:kafka-camel-group}")
     private String consumerGroup;
 
-    public KafkaConsumerController(CamelContext camelContext) {
-        this.camelContext = camelContext;
+    public KafkaConsumerController(RestTemplateBuilder restTemplateBuilder) {
+        this.restTemplate = restTemplateBuilder.build();
     }
 
     @GetMapping("/consumer/status")
     public ResponseEntity<Map<String, Object>> consumerStatus() {
         try {
-            Map<String, String> routes = new LinkedHashMap<>();
-            routes.put(CONSUMER_ROUTE_ID, routeStatus(CONSUMER_ROUTE_ID));
-            routes.put(DLQ_ROUTE_ID,      routeStatus(DLQ_ROUTE_ID));
-
-            return ResponseEntity.ok(Map.of(
-                "status", "success",
-                "routes", routes
-            ));
+            ResponseEntity<Map<String, Object>> resp = restTemplate.exchange(
+                middlewareBaseUrl + "/api/admin/consumer/status",
+                HttpMethod.GET, null,
+                new ParameterizedTypeReference<>() {});
+            return ResponseEntity.status(resp.getStatusCode()).body(resp.getBody());
         } catch (Exception e) {
-            log.error("Error fetching consumer route status", e);
+            log.error("Error fetching consumer route status from middleware", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("status", "error", "message", e.getMessage()));
         }
@@ -63,20 +61,13 @@ public class KafkaConsumerController {
     @PostMapping("/consumer/pause")
     public ResponseEntity<Map<String, Object>> pauseConsumer() {
         try {
-            Route route = camelContext.getRoute(CONSUMER_ROUTE_ID);
-            if (route == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(Map.of("status", "error", "message", "Route not found: " + CONSUMER_ROUTE_ID));
-            }
-            camelContext.getRouteController().suspendRoute(CONSUMER_ROUTE_ID);
-            log.info("Kafka consumer route suspended via REST");
-            return ResponseEntity.ok(Map.of(
-                "status", "paused",
-                "route", CONSUMER_ROUTE_ID,
-                "routeStatus", routeStatus(CONSUMER_ROUTE_ID)
-            ));
+            ResponseEntity<Map<String, Object>> resp = restTemplate.exchange(
+                middlewareBaseUrl + "/api/admin/consumer/pause",
+                HttpMethod.POST, null,
+                new ParameterizedTypeReference<>() {});
+            return ResponseEntity.status(resp.getStatusCode()).body(resp.getBody());
         } catch (Exception e) {
-            log.error("Error pausing consumer route", e);
+            log.error("Error delegating consumer pause to middleware", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("status", "error", "message", e.getMessage()));
         }
@@ -85,20 +76,13 @@ public class KafkaConsumerController {
     @PostMapping("/consumer/resume")
     public ResponseEntity<Map<String, Object>> resumeConsumer() {
         try {
-            Route route = camelContext.getRoute(CONSUMER_ROUTE_ID);
-            if (route == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(Map.of("status", "error", "message", "Route not found: " + CONSUMER_ROUTE_ID));
-            }
-            camelContext.getRouteController().resumeRoute(CONSUMER_ROUTE_ID);
-            log.info("Kafka consumer route resumed via REST");
-            return ResponseEntity.ok(Map.of(
-                "status", "resumed",
-                "route", CONSUMER_ROUTE_ID,
-                "routeStatus", routeStatus(CONSUMER_ROUTE_ID)
-            ));
+            ResponseEntity<Map<String, Object>> resp = restTemplate.exchange(
+                middlewareBaseUrl + "/api/admin/consumer/resume",
+                HttpMethod.POST, null,
+                new ParameterizedTypeReference<>() {});
+            return ResponseEntity.status(resp.getStatusCode()).body(resp.getBody());
         } catch (Exception e) {
-            log.error("Error resuming consumer route", e);
+            log.error("Error delegating consumer resume to middleware", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("status", "error", "message", e.getMessage()));
         }
@@ -242,11 +226,6 @@ public class KafkaConsumerController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("status", "error", "message", e.getMessage()));
         }
-    }
-
-    private String routeStatus(String routeId) {
-        ServiceStatus status = camelContext.getRouteController().getRouteStatus(routeId);
-        return status == null ? "Unknown" : status.name();
     }
 
     private AdminClient buildAdminClient() {
